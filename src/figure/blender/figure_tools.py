@@ -125,13 +125,28 @@ def report(ob):
             "volume_cm3": round(volume / 1000, 2), "bad_edges": bad, "pieces": pieces, "watertight": bad == 0}
 
 
-def make_solid(ob, voxel_mm=0.5):
-    """A watertight copy, needed before cutting joints. Detail smaller than voxel_mm is lost. Hides the original."""
+def make_solid(ob, voxel_mm=0.5, max_faces=400000):
+    """A watertight copy, needed before cutting joints. Detail smaller than voxel_mm is lost. Hides the original.
+
+    A mesh that is one watertight piece already is returned as it is.
+    """
+    state = report(ob)
+    if state["watertight"] and state["pieces"] == 1:
+        return ob
     _activate(ob)
     bpy.context.scene.click_joints.voxel_mm = voxel_mm
     bpy.ops.click_joints.maak_gesloten()
     solid = bpy.context.view_layer.objects.active
     solid.name = ob.name + "_solid"
+    # Joints take minutes on very dense meshes. Keep the lighter version only if it's still watertight.
+    if len(solid.data.polygons) > max_faces:
+        full = solid.data
+        reduce = solid.modifiers.new("Reduce", "DECIMATE")
+        reduce.ratio = max_faces / (2 * len(full.polygons))  # the modifier counts triangles; these are quads
+        solid.data = full.copy()
+        bpy.ops.object.modifier_apply(modifier=reduce.name)
+        if not report(solid)["watertight"]:
+            solid.data = full
     return solid
 
 

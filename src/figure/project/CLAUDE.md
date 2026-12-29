@@ -18,13 +18,16 @@ The scene is in millimeters (1 unit = 1 mm). `figure_tools` has the usual steps,
     import figure_tools as ft
     fig = ft.load("/full/path/references/hero.glb", height_mm=200)   # one mesh, standing on z=0
     result = ft.report(fig)                                         # size, holes, separate pieces
-    solid = ft.make_solid(fig, voxel_mm=0.5)                        # watertight copy; joints need it
+    solid = ft.make_solid(fig, voxel_mm=0.5)                        # watertight copy for joints; skipped if it already is
     result = ft.joint(solid, point=(x, y, z), axis=(1, 0, 0))       # "body" and "limb" parts
     ft.color(part, "#c02020")
     ft.export("/full/path/exports")                                 # every visible part, as 3MF
 
 Also on: Click Joints, 3D Print Toolbox (`bpy.ops.mesh.print3d_*`), 3MF import and export with paint colors
 (`mmu.*`), Rigify, and 299 Tools (sidebar tab; mostly needs the person's mouse, such as Freehand Cut).
+
+A step on a dense sculpt can take up to a minute, and Blender doesn't respond meanwhile. Avoid the Subdivision
+modifier on sculpts: it can run the session out of memory.
 
 ## Making a jointed figure
 
