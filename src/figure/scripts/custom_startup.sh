@@ -13,7 +13,7 @@ chmod go-w "$HOME"
 CONFIG=$HOME/.claude.json
 [ -s "$CONFIG" ] || (umask 077; echo '{}' > "$CONFIG")
 if MERGED=$(jq '.mcpServers = ({"blender": {"type": "stdio", "command": "/opt/figure/bin/blender-mcp", "args": [],
-        "env": {"BLENDER_PATH": "/opt/figure/blender/blender"}}} + (.mcpServers // {}))' "$CONFIG"); then
+        "env": {"BLENDER_PATH": "/opt/figure/scripts/blender.sh"}}} + (.mcpServers // {}))' "$CONFIG"); then
     printf '%s\n' "$MERGED" > "$CONFIG"
 fi
 

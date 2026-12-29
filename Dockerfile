@@ -24,7 +24,11 @@ ENV UV_TOOL_DIR=/opt/figure/tools \
 COPY ./src/figure/install/ $INST_SCRIPTS/figure/
 RUN bash $INST_SCRIPTS/figure/install_tools.sh
 COPY ./src/figure/blender/ /tmp/figure-build/
+COPY --chmod=755 ./src/figure/scripts/blender.sh /opt/figure/scripts/
 RUN bash $INST_SCRIPTS/figure/install_blender.sh && rm -rf $INST_SCRIPTS/figure/
+
+# Same as Kasm's own Blender image: lets Blender draw and compute on an NVIDIA GPU
+ENV NVIDIA_DRIVER_CAPABILITIES=graphics,compat32,utility,compute
 
 COPY ./src/figure/project/ /opt/figure/project/
 COPY ./src/figure/scripts/ /opt/figure/scripts/

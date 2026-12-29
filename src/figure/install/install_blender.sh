@@ -55,7 +55,7 @@ claude --version
 # Preferences and the millimeter scene go in the default profile
 cp /tmp/figure-build/figure_tools.py "/opt/figure/blender/$SERIES/scripts/modules/"
 export HOME=$HOME_DEFAULT
-BLENDER=/opt/figure/blender/blender
+BLENDER=/opt/figure/scripts/blender.sh
 $BLENDER -b --factory-startup --online-mode --python-exit-code 1 -P /tmp/figure-build/setup_blender.py
 
 # Test the way from a file to jointed parts, and the connector
