@@ -18,10 +18,15 @@ The scene is in millimeters (1 unit = 1 mm). `figure_tools` has the usual steps,
     import figure_tools as ft
     fig = ft.load("/full/path/references/hero.glb", height_mm=200)   # one mesh, standing on z=0
     result = ft.report(fig)                                         # size, holes, separate pieces
+    picture = ft.look("/tmp/look.png")                              # front, right, back, corner; then read the PNG
     solid = ft.make_solid(fig, voxel_mm=0.5)                        # watertight copy for joints; skipped if it already is
     result = ft.joint(solid, point=(x, y, z), axis=(1, 0, 0))       # "body" and "limb" parts
     ft.color(part, "#c02020")
     ft.export("/full/path/exports")                                 # every visible part, as 3MF
+
+- To see the model use `ft.look()`, with `objects=[...]` for a close-up. The connector's own screenshot tools
+  return a black picture here.
+- `result` must be a dict: `result = {"parts": ft.test_strip()}`. Use full paths; Blender's folder isn't yours.
 
 Also on: Click Joints, 3D Print Toolbox (`bpy.ops.mesh.print3d_*`), 3MF import and export with paint colors
 (`mmu.*`), Rigify, and 299 Tools (sidebar tab; mostly needs the person's mouse, such as Freehand Cut).
@@ -31,7 +36,7 @@ modifier on sculpts: it can run the session out of memory.
 
 ## Making a jointed figure
 
-1. Load the sculpt and look at it from the front, side and back. Agree on the height. Joints want about 200 mm or
+1. Load the sculpt and look at it with `ft.look()`. Agree on the height. Joints want about 200 mm or
    more; under 150 mm most limbs are too thin. Work at the size it will be printed.
 2. Check it. Loose shells, holes and props that touch the body are normal. Make it solid. Compare the result with
    the original: a big voxel loses fingers and faces.
@@ -39,7 +44,7 @@ modifier on sculpts: it can run the session out of memory.
    Find each point from the mesh: slice the limb and use the middle of the slice, not a guess from a picture.
    `axis` runs along the limb, away from the body.
 4. Cut one joint at a time, from the body outwards. Pass the "body" part to the next cut on the body and the "limb"
-   part to the next cut on that limb. Show the person each fit. "tight" means a thin wall around the ball. If it
+   part to the next cut on that limb. Look at it and tell the person each fit. "tight" means a thin wall around the ball. If it
    isn't cut, move the point or enlarge the figure. To undo, delete the two parts and unhide the original.
 5. The free Click Joints has balls and pins. Its pin only twists around the limb, so it isn't an elbow hinge; use a
    ball for elbows and knees. Real hinges with stops come with the paid Pro version, which the person can install.

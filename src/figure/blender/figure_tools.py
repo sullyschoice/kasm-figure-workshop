@@ -13,8 +13,9 @@ import os
 
 import bmesh
 import bpy
+import gpu
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 SHAPES = {"ball": "KOGEL", "pin": "PEN"}
 FITS = {"groen": "good", "oranje": "tight", "rood": "too thin"}
@@ -194,6 +195,55 @@ def test_strip(clearances=(0.10, 0.15, 0.20, 0.25, 0.30), diameter_mm=8.0, limb_
         results.append({"clearance_mm": gap,
                         **joint(rod, (i * (limb_mm + 6), -60, 18), (0, 0, 1), "ball", diameter_mm, gap)})
     return results
+
+
+def look(path, objects=None, views=("front", "right", "back", "corner"), size=600):
+    """Save one PNG with the visible meshes seen from several sides, left to right, and return its path.
+
+    Views: front, back, left, right (the figure's own, facing -Y), top, bottom, corner. Pass objects to frame only those, for a close-up.
+    Drawn off-screen, because the connector's window screenshots are black in this workspace.
+    """
+    window = bpy.context.window_manager.windows[0]
+    area = max((a for a in window.screen.areas if a.type == "VIEW_3D"), key=lambda a: a.width * a.height)
+    space, region = area.spaces.active, next(r for r in area.regions if r.type == "WINDOW")
+    bpy.context.view_layer.update()
+    boxes = [_corners(ob) for ob in objects or visible_parts()]
+    low, high = np.min([b[0] for b in boxes], axis=0), np.max([b[1] for b in boxes], axis=0)
+    middle, radius = Vector((low + high) / 2), max(float(np.linalg.norm(high - low)) / 2, 0.01)
+    ways = {"front": (0, -1, 0), "back": (0, 1, 0), "left": (1, 0, 0), "right": (-1, 0, 0),
+            "top": (0, 0, 1), "bottom": (0, 0, -1), "corner": (-0.6, -1, 0.45)}
+    # A square view without perspective that just fits around the objects, deep enough not to cut others off
+    depth = radius * 20
+    projection = Matrix.Diagonal((1 / radius, 1 / radius, -1 / depth, 1))
+    projection[2][3] = -1
+    pictures, overlays, kind = [], space.overlay.show_overlays, space.shading.color_type
+    space.overlay.show_overlays, space.shading.color_type = False, "MATERIAL"
+    offscreen = gpu.types.GPUOffScreen(size, size)
+    try:
+        for view in views:
+            away = Vector(ways[view]).normalized()
+            camera = away.to_track_quat("Z", "Y").to_matrix().to_4x4()
+            camera.translation = middle + away * depth
+            offscreen.draw_view3d(bpy.context.scene, bpy.context.view_layer, space, region,
+                                  camera.inverted(), projection, do_color_management=True)
+            pixels = np.array(offscreen.texture_color.read().to_list(), dtype=np.float32)
+            pictures.append(pixels.reshape(size, size, 4))
+    finally:
+        offscreen.free()
+        space.overlay.show_overlays, space.shading.color_type = overlays, kind
+    strip = np.concatenate(pictures, axis=1)
+    strip = strip / 255 if strip.max() > 1.5 else strip
+    strip[..., 3] = 1
+    path = os.path.abspath(bpy.path.abspath(path))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    image = bpy.data.images.new("look", strip.shape[1], size)
+    try:
+        image.pixels.foreach_set(strip.ravel())
+        image.filepath_raw, image.file_format = path, "PNG"
+        image.save()
+    finally:
+        bpy.data.images.remove(image)
+    return path
 
 
 def color(ob, hex_color):
