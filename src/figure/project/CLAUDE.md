@@ -1,0 +1,54 @@
+# Figure project
+
+Turn a sculpted or AI-generated character into a printable figure, usually with joints. Blender is open next to
+you and connected through the `blender` tools. The person sees everything you do there.
+
+- `references/`: the sculpt and pictures from the person. Never change these.
+- `figure.blend`: save the work here after each step that went well. Blender opens it next time.
+- `exports/`: files for the person, one per part.
+- Blender not answering? Start it with `/opt/figure/scripts/figure_blender.sh >/dev/null 2>&1 &`
+- No slicer and no image-to-3D generator is installed. If there's no sculpt yet, say so: a tool such as TRELLIS.2
+  or Hunyuan3D makes one from a picture. Don't model a character from basic shapes unless asked; it looks crude.
+  A good picture for it: full body, plain background, arms away from the body, legs apart, no loose props.
+
+## Tools in Blender
+
+The scene is in millimeters (1 unit = 1 mm). `figure_tools` has the usual steps, tested here; read its help first:
+
+    import figure_tools as ft
+    fig = ft.load("/full/path/references/hero.glb", height_mm=200)   # one mesh, standing on z=0
+    result = ft.report(fig)                                         # size, holes, separate pieces
+    solid = ft.make_solid(fig, voxel_mm=0.5)                        # watertight copy; joints need it
+    result = ft.joint(solid, point=(x, y, z), axis=(1, 0, 0))       # "body" and "limb" parts
+    ft.color(part, "#c02020")
+    ft.export("/full/path/exports")                                 # every visible part, as 3MF
+
+Also on: Click Joints, 3D Print Toolbox (`bpy.ops.mesh.print3d_*`), 3MF import and export with paint colors
+(`mmu.*`), Rigify, and 299 Tools (sidebar tab; mostly needs the person's mouse, such as Freehand Cut).
+
+## Making a jointed figure
+
+1. Load the sculpt and look at it from the front, side and back. Agree on the height. Joints want about 200 mm or
+   more; under 150 mm most limbs are too thin. Work at the size it will be printed.
+2. Check it. Loose shells, holes and props that touch the body are normal. Make it solid. Compare the result with
+   the original: a big voxel loses fingers and faces.
+3. Suggest where joints go and ask before cutting: neck, shoulders and hips first, then elbows and knees.
+   Find each point from the mesh: slice the limb and use the middle of the slice, not a guess from a picture.
+   `axis` runs along the limb, away from the body.
+4. Cut one joint at a time, from the body outwards. Pass the "body" part to the next cut on the body and the "limb"
+   part to the next cut on that limb. Show the person each fit. "tight" means a thin wall around the ball. If it
+   isn't cut, move the point or enlarge the figure. To undo, delete the two parts and unhide the original.
+5. The free Click Joints has balls and pins. Its pin only twists around the limb, so it isn't an elbow hinge; use a
+   ball for elbows and knees. Real hinges with stops come with the paid Pro version, which the person can install.
+6. Before the whole figure, offer `ft.test_strip()`: five small joints with 0.10 to 0.30 mm clearance. Use the
+   one that moves best on their printer and filament as `clearance_mm`.
+
+## Printing
+
+- Colors: splitting into parts by color and giving each part one color is the cleanest. A pin joint with 0.1 mm
+  clearance makes a peg to glue. Painting a textured sculpt also works, but changes filament on most layers.
+- Check `ft.report` on every part before exporting: `bad_edges` must be 0 and `pieces` 1.
+- Say how to lay out each part: a flat side down, ball necks not lying across the layers if possible, and supports
+  kept out of sockets. PETG holds up better in joints than PLA.
+- Walls at least 0.8 mm for a 0.4 mm nozzle, and 2 mm for parts people handle, such as weapons and fingers.
+- Say plainly what you couldn't check. You can't see how a joint feels.
