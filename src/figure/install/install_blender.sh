@@ -55,7 +55,11 @@ claude --version
 # Preferences and the millimeter scene go in the default profile
 cp /tmp/figure-build/figure_tools.py "/opt/figure/blender/$SERIES/scripts/modules/"
 export HOME=$HOME_DEFAULT
-BLENDER=/opt/figure/scripts/blender.sh
+# Blender looks for sound even with -noaudio. As root that takes over PulseAudio's folder, and then sessions
+# can't start, so give it another one here.
+SOUND=$PULSE_RUNTIME_PATH
+export PULSE_RUNTIME_PATH=$WORK/pulse
+BLENDER="/opt/figure/scripts/blender.sh -noaudio"
 $BLENDER -b --factory-startup --online-mode --python-exit-code 1 -P /tmp/figure-build/setup_blender.py
 
 # Test the way from a file to jointed parts, and the connector
@@ -65,10 +69,12 @@ $BLENDER -b --python-exit-code 1 -P /tmp/figure-build/test_blender.py -- "$WORK/
 grep "FIGURE TEST PASSED" "$WORK/log"
 $BLENDER -b -c blender_mcp > "$WORK/server.log" 2>&1 &
 SERVER=$!
-for _ in $(seq 30); do grep -q "MCP server started" "$WORK/server.log" && break; sleep 1; done
+for _ in $(seq 30); do (: < /dev/tcp/localhost/9876) 2> /dev/null && break; sleep 1; done
 "$UV_TOOL_DIR/blender-mcp/bin/python" /tmp/figure-build/test_connector.py "$UV_TOOL_BIN_DIR/blender-mcp"
 kill $SERVER
 
 find /opt/figure/blender -name __pycache__ -path "*extensions*" -prune -exec rm -rf {} +
-rm -rf "$WORK" "$HOME/.cache" /tmp/figure-build /tmp/claude* /tmp/click_joints
+rm -rf "$WORK" "$HOME/.cache" /tmp/figure-build /tmp/claude* /tmp/click_joints \
+    /tmp/blender_* /tmp/node-compile-cache /tmp/uv-*
+[ "$(stat -c %u "$SOUND")" = 1000 ]
 chown -R 1000:1000 /opt/npm-global
